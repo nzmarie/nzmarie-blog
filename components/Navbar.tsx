@@ -26,17 +26,14 @@ export default function Navbar() {
     }`;
 
   const toggleLanguage = (newLang: "en" | "zh") => {
-    // Remove language prefix if present
-    let cleanPath = pathname;
-    if (pathname.startsWith("/cn")) {
-      cleanPath = pathname.replace(/^\/cn/, "") || "/";
-    }
-
-    // Generate new path with correct locale
+    const cleanPath = pathname.startsWith("/cn")
+      ? pathname.replace(/^\/cn/, "") || "/"
+      : pathname;
     const newPath = getLocalizedPath(cleanPath, newLang);
 
     setLanguage(newLang);
     router.push(newPath);
+    router.refresh();
     setOpen(false);
   };
 

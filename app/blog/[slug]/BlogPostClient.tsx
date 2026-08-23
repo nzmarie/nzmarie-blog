@@ -437,40 +437,51 @@ export default function BlogPostClient({ post: initialPost, isDraft = false }: B
   const [error, setError] = useState("");
   const [isLiked, setIsLiked] = useState(false);
 
-  // Synchronize post state when initialPost changes
   React.useEffect(() => {
-    setPost(initialPost);
-    setSummary(initialPost?.description || "");
-  }, [initialPost]);
+    let cancelled = false;
 
-  // Refetch post content when language changes (if on the same slug)
-  React.useEffect(() => {
-    const refetchPost = async () => {
+    const converge = async () => {
+      if (initialPost.language === language) {
+        setPost(initialPost);
+        setSummary(initialPost?.description || "");
+        return;
+      }
+
       try {
-        const response = await fetch(`/api/posts/language?action=bySlug&slug=${post.slug}&language=${language}`);
-        if (response.ok) {
-          const updatedPost = await response.json();
-          if (updatedPost) {
-            setPost({
-              ...updatedPost,
-              date: updatedPost.publishedAt || updatedPost.createdAt,
-              author: updatedPost.author || "Louis Lu",
-              isDraft: isDraft,
-              status: isDraft ? "draft" : (updatedPost.status || "published")
-            });
-            setSummary(updatedPost.description || "");
-          }
+        const response = await fetch(
+          `/api/posts/language?action=bySlug&slug=${initialPost.slug}&language=${language}`
+        );
+        if (!response.ok) throw new Error("Failed to fetch localized post");
+        const localized = await response.json();
+        if (cancelled) return;
+        if (localized?.content) {
+          setPost({
+            ...localized,
+            date: localized.publishedAt || localized.createdAt,
+            author: localized.author || "Louis Lu",
+            isDraft,
+            status: isDraft ? "draft" : localized.status || "published",
+          });
+          setSummary(localized.description || "");
+        } else {
+          setPost(initialPost);
+          setSummary(initialPost?.description || "");
         }
       } catch (err) {
-        console.error("Failed to refetch post for language switch:", err);
+        console.error("Failed to load localized post:", err);
+        if (!cancelled) {
+          setPost(initialPost);
+          setSummary(initialPost?.description || "");
+        }
       }
     };
 
-    // Only refetch if the current post language doesn't match the store language
-    if (post.language !== language) {
-      refetchPost();
-    }
-  }, [language, post.slug, post.language, isDraft]);
+    converge();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialPost, language, isDraft]);
 
   const {
     postStats,

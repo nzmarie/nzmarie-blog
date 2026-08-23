@@ -49,7 +49,13 @@ export default async function BlogPost({ params }: PageProps) {
       status: isDraft ? "draft" : (post.status || "published")
     };
 
-    return <BlogPostClient post={postWithDate} isDraft={isDraft} />;
+    return (
+      <BlogPostClient
+        key={`${lang}-${slug}`}
+        post={postWithDate}
+        isDraft={isDraft}
+      />
+    );
   } catch (error) {
     console.error("Failed to get post:", error);
     notFound();

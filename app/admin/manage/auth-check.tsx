@@ -14,26 +14,36 @@ export default function AuthCheck({ children }: AuthCheckProps) {
   const { setUser, setReady } = useAuthStore();
 
   useEffect(() => {
+    let cancelled = false;
+
     const check = async () => {
       try {
         const response = await fetch("/api/auth/session");
         const data = await response.json();
+        if (cancelled) return;
         if (data.user) {
           setUser(data.user);
           setReady(true);
           setStatus("ok");
         } else {
+          await fetch("/api/auth/logout", { method: "POST" });
+          if (cancelled) return;
           setUser(null);
           setReady(true);
           setStatus("denied");
+          router.replace("/admin");
         }
       } catch {
-        setStatus("denied");
+        if (!cancelled) setStatus("denied");
       }
     };
 
     check();
-  }, [setUser, setReady]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router, setUser, setReady]);
 
   if (status === "checking") {
     return (

@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
 
   response.cookies.set(OAUTH_STATE_COOKIE, state, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: redirectUri.startsWith("https"),
     sameSite: "lax",
     path: "/",
     maxAge: 600,

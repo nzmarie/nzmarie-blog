@@ -28,10 +28,11 @@ export async function GET(request: NextRequest) {
     }
 
     if (action === "count") {
-      const result = await db.execute<{ count: number }>(
+      const result = await db.execute<{ count: number | string }>(
         sql`SELECT COUNT(*)::int AS count FROM ${sql.identifier(table)}`
       );
-      return NextResponse.json({ table, count: result[0]?.count ?? 0 });
+      const raw = result[0]?.count ?? 0;
+      return NextResponse.json({ table, count: Number(raw) || 0 });
     }
 
     if (action === "all") {

@@ -5,7 +5,7 @@ import AboutMe from "./AboutMe";
 import { useTranslation } from "@/lib/i18n";
 
 export default function Sidebar() {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const [allTags, setAllTags] = useState<string[]>([]);
 
   useEffect(() => {
@@ -45,42 +45,6 @@ export default function Sidebar() {
           </div>
         </div>
       )}
-
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-6 border border-transparent dark:border-slate-700 transition-colors">
-        <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">{t("friends")}</h3>
-        <div className="space-y-3">
-          <a
-            href="https://blog.nzlouis.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block p-3 bg-gradient-to-r from-pink-50 to-rose-50 dark:from-pink-950 dark:to-rose-950 rounded-lg hover:from-pink-100 hover:to-rose-100 dark:hover:from-pink-900 dark:hover:to-rose-900 transition-all duration-200 border border-pink-200 dark:border-pink-900"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="font-medium text-gray-900 dark:text-gray-100">
-                  {language === "zh" ? "NZLouis 个人博客" : "NZLouis' Blog"}
-                </h4>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {t("friendsDescription")}
-                </p>
-              </div>
-              <svg
-                className="w-5 h-5 text-pink-500"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                />
-              </svg>
-            </div>
-          </a>
-        </div>
-      </div>
     </div>
   );
 }

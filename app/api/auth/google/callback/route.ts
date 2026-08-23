@@ -91,10 +91,11 @@ export async function GET(request: NextRequest) {
     const token = createSessionToken(result.user);
     const response = NextResponse.redirect(`${origin}/admin/home`);
 
+    const secure = origin.startsWith("https");
     response.cookies.set(OAUTH_STATE_COOKIE, "", { path: "/", maxAge: 0 });
     response.cookies.set(SESSION_COOKIE, token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure,
       sameSite: "lax",
       path: "/",
       maxAge: SESSION_MAX_AGE_SECONDS,
