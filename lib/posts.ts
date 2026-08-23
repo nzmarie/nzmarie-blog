@@ -10,12 +10,8 @@ function getPostsDirectory(language: "en" | "zh" = "en") {
 function getPostSlugs(language: "en" | "zh" = "en") {
   try {
     const postsDirectory = getPostsDirectory(language);
-    console.log("Posts directory for", language, ":", postsDirectory);
     const files = fs.readdirSync(postsDirectory);
-    console.log("Files in directory:", files);
-    const slugs = files.filter((file: string) => file.endsWith(".md"));
-    console.log("Filtered slugs:", slugs);
-    return slugs;
+    return files.filter((file: string) => file.endsWith(".md"));
   } catch (error) {
     console.error("Error reading posts directory:", error);
     return [];
@@ -30,8 +26,6 @@ export function getPostBySlug(
     const realSlug = slug.replace(/\.md$/, "");
     const postsDirectory = getPostsDirectory(language);
     const fullPath = path.join(postsDirectory, `${realSlug}.md`);
-    console.log("Looking for post:", fullPath);
-    console.log("Path exists:", fs.existsSync(fullPath));
 
     if (!fs.existsSync(fullPath)) {
       return null;
@@ -63,7 +57,7 @@ export function getPostBySlug(
       content: content,
       image: data.image,
       author: data.author,
-      language: language, // Add language property
+      language: language,
     };
 
     return post;
@@ -85,8 +79,6 @@ export function getAllPosts(
       (a: Post, b: Post) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
-
-  // Filter by author if specified
   if (authorId) {
     posts = posts.filter(
       (post) => post.author === authorId || post.id.includes(authorId)
@@ -158,19 +150,15 @@ export function getBySlug(
   const post = getPostBySlug(slug, language);
   return post && post.status === "published" ? post : null;
 }
-
-// New function to get post metadata from database (minimal data)
 export function getPostMetadataBySlug(
   slug: string,
   language: "en" | "zh" = "en"
 ): Partial<Post> | null {
   try {
-    // This function would fetch minimal post data from database
-    // For now, we'll just return the basic structure
     return {
       id: slug,
       slug: slug,
-      title: "", // Will be filled from database
+      title: "",
       language: language,
       status: "published",
     };
@@ -179,8 +167,6 @@ export function getPostMetadataBySlug(
     return null;
   }
 }
-
-// Function to get all NZMarie posts with proper language handling
 export function getNZMariePosts(language: "en" | "zh" = "en"): Post[] {
   return getAllPosts(language, "nzmarie");
 }

@@ -38,7 +38,6 @@ export default function InitializeBlogData() {
             ).length
           }`
         );
-        // Refresh the page to show updated stats
         window.location.reload();
       } else {
         alert(`Error: ${result.error}`);
@@ -77,7 +76,6 @@ export default function InitializeBlogData() {
             ).length
           }`
         );
-        // Refresh the page to show updated stats
         window.location.reload();
       } else {
         alert(`Error: ${result.error}`);

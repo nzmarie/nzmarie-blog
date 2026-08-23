@@ -1,35 +1,44 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import AuthCheck from "../manage/auth-check";
 import AdminNavbar from "../../../components/AdminNavbar";
 import { useStatsStore } from "../../../lib/stores/statsStore";
 import { useTogglesStore } from "../../../lib/stores/togglesStore";
 
 export default function AdminHomePage() {
-  const [loading, setLoading] = useState(true);
-  const { totalViews, totalLikes, totalComments, aiSummaries, aiQuestions } =
-    useStatsStore();
+  const {
+    totalViews,
+    totalLikes,
+    totalComments,
+    aiSummaries,
+    aiQuestions,
+    setTotalStats,
+  } = useStatsStore();
   const { toggles, fetchToggles } = useTogglesStore();
 
   useEffect(() => {
-    // Simple loading state
-    setLoading(false);
     fetchToggles();
-  }, [fetchToggles]);
 
-  if (loading) {
-    return (
-      <AuthCheck>
-        <div className="min-h-screen bg-gray-50">
-          <AdminNavbar />
-          <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-            <div className="text-center">Loading...</div>
-          </div>
-        </div>
-      </AuthCheck>
-    );
-  }
+    const loadTotals = async () => {
+      try {
+        const response = await fetch("/api/admin/analytics");
+        if (!response.ok) return;
+        const data = await response.json();
+        setTotalStats({
+          views: data.totals?.totalViews,
+          likes: data.totals?.totalLikes,
+          comments: data.totals?.totalComments,
+          aiSummaries: data.totals?.totalAiSummaries,
+          aiQuestions: data.totals?.totalAiQuestions,
+        });
+      } catch (error) {
+        console.error("Failed to load dashboard totals:", error);
+      }
+    };
+
+    loadTotals();
+  }, [fetchToggles, setTotalStats]);
 
   return (
     <AuthCheck>

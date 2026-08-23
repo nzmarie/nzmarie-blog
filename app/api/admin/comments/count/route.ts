@@ -1,51 +1,33 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/auth/server";
+import { countComments } from "@/lib/db/queries";
 import { listPublished } from "@/lib/posts";
 
-const supabaseUrl = process.env.SUPABASE_URL!;
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-const supabase = createClient(supabaseUrl, supabaseKey);
+export async function GET(request: NextRequest) {
+  const { response } = await requireAdmin();
+  if (response) return response;
 
-export async function GET() {
   try {
-    // Get all published posts from both languages
-    const enPosts = listPublished("en");
-    const zhPosts = listPublished("zh");
+    const { searchParams } = new URL(request.url);
+    const language = searchParams.get("language");
 
-    const allPosts = [
-      ...enPosts.map((post) => ({ ...post, language: "en" })),
-      ...zhPosts.map((post) => ({ ...post, language: "zh" })),
-    ];
+    const languages: Array<"en" | "zh"> =
+      language === "en" || language === "zh" ? [language] : ["en", "zh"];
 
-    console.log(
-      `Found ${enPosts.length} English posts and ${zhPosts.length} Chinese posts`
+    const allPosts = languages.flatMap((lang) =>
+      listPublished(lang).map((post) => ({ post, language: lang }))
     );
 
     const postsWithCommentCounts = await Promise.all(
-      allPosts.map(async (post) => {
-        // Use the actual post id without language suffix
-        const dbPostId = post.id;
-
-        const { count: commentCount } = await supabase
-          .from("comments")
-          .select("*", { count: "exact", head: true })
-          .eq("postId", dbPostId)
-          .eq("language", post.language);
-
-        return {
-          id: post.id,
-          post_id: post.id,
-          title: post.title,
-          language: post.language,
-          _count: { comments: commentCount || 0 },
-        };
-      })
+      allPosts.map(async ({ post, language: lang }) => ({
+        id: post.id,
+        post_id: post.id,
+        title: post.title,
+        language: lang,
+        _count: { comments: await countComments(post.id, lang) },
+      }))
     );
 
-    console.log(
-      "Posts with comment counts:",
-      JSON.stringify(postsWithCommentCounts, null, 2)
-    );
     return NextResponse.json(postsWithCommentCounts);
   } catch (error) {
     console.error("Failed to fetch comment counts:", error);

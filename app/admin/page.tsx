@@ -3,164 +3,125 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "../../lib/store/auth";
-import { getStoredSession, storeSession } from "../../lib/auth/session";
+
+const errorMessages: Record<string, string> = {
+  access_denied: "This Google account does not have admin access.",
+  invalid_state: "Sign in session expired. Please try again.",
+  missing_code: "Sign in was cancelled. Please try again.",
+  token_exchange_failed: "Google sign in failed. Please try again.",
+  not_configured: "Google sign in is not configured on this deployment.",
+};
+
+function describeError(code: string | null): string {
+  if (!code) return "";
+  return (
+    errorMessages[code] ?? `Sign in failed: ${code.replace(/_/g, " ")}.`
+  );
+}
 
 export default function AdminPage() {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
-  const { setUser } = useAuthStore();
+  const [error, setError] = useState("");
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const { setUser, setReady } = useAuthStore();
 
   useEffect(() => {
-    // Only auto-login if all authentication tokens are present and valid
-    const session = getStoredSession();
-    const adminAuth = localStorage.getItem("adminAuthenticated");
+    let cancelled = false;
 
-    // Check if we have a valid session AND the admin flag is set
-    if (session && adminAuth === "true") {
-      // Double check that the auth store also has the user
-      const authStorage = localStorage.getItem("auth-storage");
-      if (authStorage) {
-        try {
-          const parsedAuth = JSON.parse(authStorage);
-          if (parsedAuth.state?.user) {
-            setUser(session);
-            router.push("/admin/home");
-          }
-        } catch {
-          // If parsing fails, clear invalid data
-          localStorage.removeItem("auth-storage");
-          localStorage.removeItem("adminAuthenticated");
-          localStorage.removeItem("userSession");
-        }
+    const init = async () => {
+      const params = new URLSearchParams(window.location.search);
+      const message = describeError(params.get("error"));
+      if (!cancelled && message) {
+        setError(message);
       }
-    }
-  }, [router, setUser]);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError("");
-
-    if (!username.trim() || !password.trim()) {
-      setError("Please enter username and password");
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      const response = await fetch("/api/admin/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ username, password }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok && data.success) {
-        setUser(data.session);
-        storeSession(data.session);
-        if (typeof window !== "undefined") {
-          localStorage.setItem("adminAuthenticated", "true");
+      try {
+        const response = await fetch("/api/auth/session");
+        const data = await response.json();
+        if (cancelled) return;
+        if (data.user) {
+          setUser(data.user);
+          router.replace("/admin/home");
+        } else {
+          setReady(true);
         }
-        router.push("/admin/home");
-      } else {
-        setError(data.error || "Login failed, please try again");
+      } catch {
+        if (!cancelled) setReady(true);
       }
-    } catch (err) {
-      console.error("Login error:", err);
-      setError("Network error, please check connection and try again");
-    }
+    };
 
-    setIsLoading(false);
+    init();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router, setUser, setReady]);
+
+  const handleGoogleSignIn = () => {
+    setIsSigningIn(true);
+    window.location.href = "/api/auth/google";
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
-        <div>
-          <h1 className="text-3xl font-bold">NZMarie Blog Admin</h1>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Please login to your admin account
+        <div className="text-center">
+          <h1 className="text-3xl font-bold text-gray-900">NZMarie Blog Admin</h1>
+          <p className="mt-2 text-sm text-gray-600">
+            Sign in with your Google account to continue
           </p>
         </div>
 
-        <form className="mt-8 space-y-6" onSubmit={handleLogin}>
-          <div className="space-y-4">
-            <div>
-              <label
-                htmlFor="username"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Username
-              </label>
-              <input
-                id="username"
-                name="username"
-                type="text"
-                autoComplete="username"
-                required
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                placeholder="Enter username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                disabled={isLoading}
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                placeholder="Enter password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={isLoading}
-              />
-            </div>
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-md p-4">
+            <p className="text-sm text-red-800">{error}</p>
           </div>
+        )}
 
-          {error && (
-            <div className="bg-red-50 border border-red-200 rounded-md p-4">
-              <div className="flex">
-                <div className="ml-3">
-                  <p className="text-sm text-red-800">{error}</p>
-                </div>
-              </div>
-            </div>
+        <button
+          type="button"
+          onClick={handleGoogleSignIn}
+          disabled={isSigningIn}
+          className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+        >
+          {isSigningIn ? (
+            <>
+              <span className="inline-block animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-indigo-600"></span>
+              Redirecting to Google...
+            </>
+          ) : (
+            <>
+              <svg
+                className="w-5 h-5"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <path
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"
+                  fill="#4285F4"
+                />
+                <path
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"
+                  fill="#34A853"
+                />
+                <path
+                  d="M4.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18A11 11 0 0 0 1 12c0 1.77.42 3.45 1.18 4.93l2.66-2.84z"
+                  fill="#FBBC05"
+                />
+                <path
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l2.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                  fill="#EA4335"
+                />
+              </svg>
+              Sign in with Google
+            </>
           )}
+        </button>
 
-          <div>
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {isLoading ? (
-                <>
-                  <div className="inline-block animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white mr-2"></div>
-                  Logging in...
-                </>
-              ) : (
-                "Login"
-              )}
-            </button>
-          </div>
-        </form>
+        <p className="text-center text-xs text-gray-500">
+          Only accounts authorized by the site owner can access the dashboard.
+        </p>
       </div>
     </div>
   );

@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NZMarie Blog
+
+Bilingual (English / Chinese) blog built with Next.js 16, React 19, Tailwind CSS 4 and CockroachDB.
+
+## Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | Next.js 16 (App Router) + React 19 |
+| Styling | Tailwind CSS 4 |
+| Content | Markdown files in `lib/post/en` and `lib/post/zh` |
+| Database | CockroachDB (PostgreSQL-compatible) via [Drizzle ORM](https://orm.drizzle.team) |
+| Auth | Google OAuth sign-in with HMAC-signed session cookies |
+| AI | Gemini API for summaries and article Q&A |
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
+cp .env.example .env   # fill in real values
+npm run db:apply       # create/patch tables in CockroachDB
+npm run db:seed        # seed admin user + post stats
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Admin dashboard: [http://localhost:3000/admin](http://localhost:3000/admin) — sign in with an authorized Google account (`ADMIN_EMAIL`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Start the dev server (Turbopack) |
+| `npm run build` | Production build (also used by Vercel) |
+| `npm start` | Serve the production build |
+| `npm run lint` | ESLint (flat config, zero warnings policy) |
+| `npm test` | Unit + data smoke tests |
+| `npm run db:apply` | Apply `db/init_cockroachdb.sql` (idempotent schema ensure) |
+| `npm run db:generate` / `db:migrate` | Drizzle Kit migration files |
+| `npm run db:seed` | Seed admin user and post stats from markdown |
+| `npm run db:studio` | Open Drizzle Studio |
 
-To learn more about Next.js, take a look at the following resources:
+## Authentication
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `/admin` uses Google OAuth. Only emails listed in `ADMIN_EMAIL` (comma separated)
+  or users already present in the `users` table can sign in.
+- Sessions are stateless: an HMAC-SHA256 signed cookie (`admin_session`) verified on
+  every server request. Set a strong `AUTH_SECRET` in production.
+- Admins manage additional accounts under **Management → Users** (add email, promote,
+  demote, remove).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Environment Variables
 
-## Deploy on Vercel
+See [.env.example](./.env.example). Required for production:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `DATABASE_URL` — CockroachDB connection string (`sslmode=require`)
+- `ADMIN_EMAIL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`
+- Google Cloud Console → OAuth client → add redirect URIs:
+  - `https://YOUR_DOMAIN/api/auth/google/callback`
+  - `http://localhost:3000/api/auth/google/callback`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deployment (Vercel)
+
+1. Import the repository and set all environment variables from `.env.example`.
+2. Add the production callback URL to the Google OAuth client.
+3. Deploy — `vercel.json` pins the build command to `node scripts/build.mjs`.
+
+## Documentation
+
+Database migration details and architecture decisions:
+[tasks/db/migration-to-cockroachdb.md](./tasks/db/migration-to-cockroachdb.md).

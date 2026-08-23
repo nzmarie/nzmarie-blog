@@ -1,45 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import AuthCheck from "./auth-check";
 import AdminNavbar from "../../../components/AdminNavbar";
 import InitializeBlogData from "../../../components/InitializeBlogData";
-import { useAuthStore } from "../../../lib/store/auth";
 
 export default function AdminDashboard() {
-  const [loading, setLoading] = useState(true);
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const { selectUser, selectedUserId } = useAuthStore();
-
-  useEffect(() => {
-    const uid = searchParams.get("uid");
-    if (uid && uid !== selectedUserId) {
-      selectUser(uid);
-    }
-    setLoading(false);
-  }, [searchParams, selectUser, selectedUserId]);
-
-  if (loading) {
-    return (
-      <AuthCheck>
-        <div className="min-h-screen bg-gray-50">
-          <AdminNavbar />
-          <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-            <div className="space-y-4">
-              {[...Array(4)].map((_, i) => (
-                <div
-                  key={i}
-                  className="h-32 w-full bg-gray-200 animate-pulse rounded-lg"
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      </AuthCheck>
-    );
-  }
 
   return (
     <AuthCheck>
@@ -75,7 +42,18 @@ export default function AdminDashboard() {
                 </p>
               </div>
               <div className="px-4 sm:px-6 py-4 sm:py-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                  <button
+                    onClick={() => router.push("/admin/manage/users")}
+                    className="bg-blue-50 rounded-lg p-4 text-center hover:bg-blue-100 transition-colors"
+                  >
+                    <h3 className="text-sm sm:text-base font-medium text-blue-900">
+                      Users
+                    </h3>
+                    <p className="text-xs sm:text-sm text-blue-700">
+                      Manage admin accounts
+                    </p>
+                  </button>
                   <button
                     onClick={() => router.push("/admin/manage/analytics")}
                     className="bg-indigo-50 rounded-lg p-4 text-center hover:bg-indigo-100 transition-colors"
@@ -110,11 +88,11 @@ export default function AdminDashboard() {
                     </p>
                   </button>
                   <button
-                    onClick={() => router.push("/admin/manage/supabase")}
+                    onClick={() => router.push("/admin/manage/database")}
                     className="bg-yellow-50 rounded-lg p-4 text-center hover:bg-yellow-100 transition-colors"
                   >
                     <h3 className="text-sm sm:text-base font-medium text-yellow-900">
-                      Supabase Database
+                      Database
                     </h3>
                     <p className="text-xs sm:text-sm text-yellow-700">
                       View database data

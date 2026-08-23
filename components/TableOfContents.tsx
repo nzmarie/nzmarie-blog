@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import { useTocStore } from "@/lib/stores/tocStore";
 import { useLanguageStore } from "@/lib/stores/languageStore";
 import { extractHeadings } from "@/lib/toc";
 
@@ -10,7 +9,6 @@ interface TableOfContentsProps {
 }
 
 export function TableOfContents({ content }: TableOfContentsProps) {
-  const { setActiveHeading } = useTocStore();
   const { language } = useLanguageStore();
   const [visible, setVisible] = useState(false);
 

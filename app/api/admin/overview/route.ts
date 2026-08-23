@@ -1,52 +1,27 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { requireAdmin } from "@/lib/auth/server";
+import { getAllPostStats } from "@/lib/db/queries";
 
-// Create Supabase client
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  try {
-    // Get stats grouped by language from Supabase
-    const { data: postStats, error } = await supabase
-      .from("post_stats")
-      .select("language, views, likes");
+  const { response } = await requireAdmin();
+  if (response) return response;
 
-    if (error) {
-      console.error("Supabase error:", error);
-      return NextResponse.json(
-        { error: "Failed to fetch overview" },
-        { status: 500 }
-      );
-    }
+  try {
+    const stats = await getAllPostStats();
 
     const overview = {
       en: { count: 0, views: 0, likes: 0 },
       zh: { count: 0, views: 0, likes: 0 },
     };
 
-    // Group stats by language
-    const statsByLanguage: Record<
-      string,
-      { count: number; views: number; likes: number }
-    > = {
-      en: { count: 0, views: 0, likes: 0 },
-      zh: { count: 0, views: 0, likes: 0 },
-    };
-
-    postStats?.forEach((stat) => {
-      const lang = stat.language || "en";
-      if (lang in statsByLanguage) {
-        statsByLanguage[lang].count += 1;
-        statsByLanguage[lang].views += stat.views || 0;
-        statsByLanguage[lang].likes += stat.likes || 0;
-      }
-    });
-
-    overview.en = statsByLanguage.en;
-    overview.zh = statsByLanguage.zh;
+    for (const stat of stats) {
+      const lang = stat.language === "zh" ? "zh" : "en";
+      overview[lang].count += 1;
+      overview[lang].views += typeof stat.views === "number" ? stat.views : 0;
+      overview[lang].likes += typeof stat.likes === "number" ? stat.likes : 0;
+    }
 
     return NextResponse.json(overview);
   } catch (error) {

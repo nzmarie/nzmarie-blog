@@ -20,7 +20,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <link rel="alternate" hrefLang="zh-CN" href={`${baseUrl}${currentPath}`} />
       </head>
       <body className="antialiased bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 min-h-screen">
-        <LanguageHandler initialLanguage={locale as "en" | "zh"} />
+        <LanguageHandler />
         {children}
       </body>
     </html>

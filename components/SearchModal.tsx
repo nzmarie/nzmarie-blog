@@ -27,22 +27,18 @@ export default function SearchModal({
 }: SearchModalProps) {
   const { language } = useLanguageStore();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Post[]>([]);
 
-  useEffect(() => {
-    if (query.trim() === "") {
-      setResults([]);
-      return;
-    }
-
-    const filteredPosts = posts.filter(
-      (post: Post) =>
-        post.title.toLowerCase().includes(query.toLowerCase()) ||
-        post.excerpt.toLowerCase().includes(query.toLowerCase())
-    );
-
-    setResults(filteredPosts.slice(0, 10)); // Limit to 10 results
-  }, [query, posts]);
+  const trimmedQuery = query.trim().toLowerCase();
+  const results =
+    trimmedQuery === ""
+      ? []
+      : posts
+          .filter(
+            (post: Post) =>
+              post.title.toLowerCase().includes(trimmedQuery) ||
+              post.excerpt.toLowerCase().includes(trimmedQuery)
+          )
+          .slice(0, 10);
 
   useEffect(() => {
     if (isOpen) {
@@ -58,7 +54,6 @@ export default function SearchModal({
   return (
     <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-start justify-center pt-20">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl mx-4 max-h-[80vh] overflow-hidden">
-        {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <h2 className="text-xl font-semibold text-gray-900">Search Posts</h2>
           <button
@@ -69,7 +64,6 @@ export default function SearchModal({
           </button>
         </div>
 
-        {/* Search Input */}
         <div className="p-6 border-b border-gray-200">
           <div className="relative">
             <Search
@@ -87,7 +81,6 @@ export default function SearchModal({
           </div>
         </div>
 
-        {/* Results */}
         <div className="max-h-96 overflow-y-auto">
           {query.trim() === "" ? (
             <div className="p-6 text-center text-gray-500">

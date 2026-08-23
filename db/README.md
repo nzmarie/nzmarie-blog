@@ -1,50 +1,43 @@
 # Database Scripts
 
-This directory contains two essential SQL scripts for managing the NZMarie blog database:
+This directory contains the SQL bootstrap script for the blog database.
 
-## 1. reset_and_update_all_nzmarie_posts.sql
+## init_cockroachdb.sql
 
-**Purpose**: Completely reset and reinitialize all NZMarie blog posts with minimal metadata.
-**When to use**: When you need to clear all existing NZMarie content and start fresh.
+**Purpose**: Create all tables required by the blog on CockroachDB.
+**When to use**: First-time setup, or to verify an existing cluster matches the expected schema.
 
-**Key features**:
+**Tables created**:
 
-- Deletes all existing NZMarie posts and related data
-- Re-inserts posts with placeholder content
-- Updates post statistics
-- Fixes database constraints to ensure consistency
+| Table | Purpose |
+|-------|---------|
+| `users` | Admin and author accounts (Google login identities) |
+| `comments` | Reader comments per post per language |
+| `post_stats` | Aggregate views / likes / AI usage counters per post per language |
+| `daily_stats` | Per-day counters used by analytics |
+| `feature_toggles` | Site-wide feature switches (single row with `scope = 'site'`) |
 
-## 2. init_nzmarie_final.sql
+The script is idempotent (`IF NOT EXISTS` everywhere) and seeds the default
+site-wide feature toggles row.
 
-**Purpose**: Initialize or update NZMarie blog data without removing existing content.
-**When to use**: For initial setup or when adding new posts while preserving existing data.
+## Usage
 
-**Key features**:
+Option A — CockroachDB Cloud SQL shell:
 
-- Safely adds new posts without affecting existing ones
-- Updates post statistics with proper conflict handling
-- Adds sample comments for both languages
-- Sets up daily statistics
-- Fixes database constraints to ensure consistency
-- Includes verification queries at the end
+```bash
+cockroach sql --url "$DATABASE_URL" < db/init_cockroachdb.sql
+```
 
-## Database Constraint Fix
+Option B — Drizzle Kit (recommended for schema changes tracked in git):
 
-Both scripts now include commands to fix database constraints:
+```bash
+npm run db:push
+```
 
-- Remove old constraint: `post_stats_post_id_key`
-- Ensure new constraint exists: `post_stats_post_id_language_key` (UNIQUE constraint on post_id and language)
+## Notes
 
-This fix resolves issues with comment submission on multilingual posts and ensures proper data consistency.
-
-## Usage Instructions
-
-1. Execute these scripts in the Supabase SQL editor
-2. The init_nzmarie_final.sql script is safe to run multiple times
-3. The reset_and_update_all_nzmarie_posts.sql script will delete all existing NZMarie data
-
-## Recent Updates
-
-- Added database constraint fix to ensure proper handling of multilingual posts
-- Improved conflict handling in all INSERT statements
-- Added comments field to post_stats table initialization
+- Supabase is decommissioned. The legacy `init_nzmarie_final.sql` and
+  `reset_and_update_all_nzmarie_posts.sql` scripts were removed together with
+  all Supabase runtime code.
+- Blog article content stays in markdown files under `lib/post/en` and
+  `lib/post/zh`; only engagement data lives in the database.

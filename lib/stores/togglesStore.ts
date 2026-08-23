@@ -63,8 +63,7 @@ export const useTogglesStore = create<TogglesState>()(
       fetchToggles: async () => {
         try {
           set({ isLoading: true, error: null });
-          // 使用测试API端点
-          const response = await fetch("/api/test-toggles");
+          const response = await fetch("/api/admin/toggles");
           if (response.ok) {
             const data = await response.json();
             set({ toggles: data });
@@ -83,8 +82,7 @@ export const useTogglesStore = create<TogglesState>()(
       updateToggle: async (key, value) => {
         try {
           set({ isLoading: true, error: null });
-          // 使用测试API端点
-          const response = await fetch("/api/test-toggles", {
+          const response = await fetch("/api/admin/toggles", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ key, value }),

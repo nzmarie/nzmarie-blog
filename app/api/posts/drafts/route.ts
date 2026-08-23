@@ -1,61 +1,23 @@
-import { listDrafts } from "@/lib/posts";
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { UserSession } from "../../../../lib/auth/session";
-
-const AUTHORIZED_USERS = ["nzmarie", "admin"];
+import { getSession } from "@/lib/auth/server";
+import { listDrafts } from "@/lib/posts";
 
 export async function GET(request: NextRequest) {
-  try {
-    const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get("userSession");
-
-    if (!sessionCookie?.value) {
-      return NextResponse.json({ 
-        error: "Unauthorized access to drafts" 
-      }, { status: 401 });
-    }
-
-    const session: UserSession = JSON.parse(sessionCookie.value);
-    
-    if (new Date(session.expiresAt) < new Date()) {
-      return NextResponse.json({ 
-        error: "Session expired" 
-      }, { status: 401 });
-    }
-
-    const isAuthorized = AUTHORIZED_USERS.includes(session.username) || 
-                        session.role === "admin";
-
-    console.log("Draft access check:", {
-      sessionUsername: session.username,
-      sessionRole: session.role,
-      authorizedUsers: AUTHORIZED_USERS,
-      isAuthorized: isAuthorized
-    });
-
-    if (!isAuthorized) {
-      return NextResponse.json({ 
-        error: "Access denied. Draft access restricted to authorized users only.",
-        debug: {
-          sessionUsername: session.username,
-          authorizedUsers: AUTHORIZED_USERS,
-          sessionRole: session.role
-        }
-      }, { status: 403 });
-    }
-
-    const { searchParams } = new URL(request.url);
-    const lang = searchParams.get("lang") || "en";
-
-    const drafts = listDrafts(lang as "en" | "zh");
-
-    return NextResponse.json(drafts);
-
-  } catch (error) {
-    console.error("Draft API error:", error);
-    return NextResponse.json({ 
-      error: "Failed to fetch drafts" 
-    }, { status: 500 });
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Unauthorized access to drafts" },
+      { status: 401 }
+    );
   }
+
+  const { searchParams } = new URL(request.url);
+  const lang = searchParams.get("lang") || "en";
+
+  if (lang !== "en" && lang !== "zh") {
+    return NextResponse.json({ error: "Invalid language" }, { status: 400 });
+  }
+
+  const drafts = listDrafts(lang);
+  return NextResponse.json(drafts);
 }

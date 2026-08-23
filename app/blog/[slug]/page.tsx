@@ -1,8 +1,7 @@
 import React from "react";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
-import { cookies } from "next/headers";
-import { Post } from "@/lib/types";
+import { getSession } from "@/lib/auth/server";
 import BlogPostClient from "./BlogPostClient";
 
 interface PageProps {
@@ -28,29 +27,12 @@ export default async function BlogPost({ params }: PageProps) {
     let isDraft = false;
 
     if (isDraftMode) {
+      const session = await getSession();
+      if (!session) {
+        notFound();
+      }
       post = getDraftBySlug ? getDraftBySlug(slug, lang as "en" | "zh") : null;
       isDraft = true;
-
-      if (post) {
-        const cookieStore = await cookies();
-        const sessionCookie = cookieStore.get("userSession");
-
-        if (!sessionCookie?.value) {
-          notFound();
-        }
-
-        try {
-          const session = JSON.parse(sessionCookie.value);
-          const isAuthorized = ["nzmarie", "admin"].includes(session.username) ||
-            session.role === "admin";
-
-          if (!isAuthorized || new Date(session.expiresAt) < new Date()) {
-            notFound();
-          }
-        } catch {
-          notFound();
-        }
-      }
     } else {
       post = getPostBySlug(slug, lang as "en" | "zh");
     }

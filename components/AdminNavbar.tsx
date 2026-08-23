@@ -1,41 +1,27 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import Image from "next/image";
 import { useAuthStore } from "../lib/store/auth";
-import { getAllUsers } from "../lib/auth/users";
 
 interface NavItem {
   name: string;
   href: string;
   current: boolean;
-  isTab?: boolean;
 }
 
 export default function AdminNavbar() {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, selectedUserId, selectUser, logout, isAdmin } = useAuthStore();
-  const [users, setUsers] = useState<
-    Array<{ id: string; name: string; username: string }>
-  >([]);
-
-  useEffect(() => {
-    if (isAdmin()) {
-      setUsers(getAllUsers().filter((u) => u.role === "user"));
-    }
-  }, [user, isAdmin]);
+  const { user, logout } = useAuthStore();
 
   const navigation: NavItem[] = [
+    { name: "Dashboard", href: "/admin/home", current: pathname === "/admin/home" },
+    { name: "Management", href: "/admin/manage", current: pathname === "/admin/manage" },
     {
-      name: "Dashboard",
-      href: "/admin/home",
-      current: pathname === "/admin/home",
-    },
-    {
-      name: "Management",
-      href: "/admin/manage",
-      current: pathname === "/admin/manage",
+      name: "Users",
+      href: "/admin/manage/users",
+      current: pathname === "/admin/manage/users",
     },
     {
       name: "Analytics",
@@ -52,39 +38,16 @@ export default function AdminNavbar() {
       href: "/admin/manage/toggles",
       current: pathname === "/admin/manage/toggles",
     },
+    { name: "Drafts", href: "/admin/manage/drafts", current: pathname === "/admin/manage/drafts" },
     {
-      name: "Drafts",
-      href: "/admin/manage/drafts",
-      current: pathname === "/admin/manage/drafts",
+      name: "Database",
+      href: "/admin/manage/database",
+      current: pathname === "/admin/manage/database",
     },
   ];
 
-  const handleNavigation = (href: string) => {
-    if (href.startsWith("/admin/manage?")) {
-      // Handle tab switching within the same page
-      const url = new URL(window.location.href);
-      const tab = new URLSearchParams(href.split("?")[1]).get("tab");
-      if (tab) {
-        url.searchParams.set("tab", tab);
-        window.history.pushState({}, "", url.toString());
-        // Trigger a custom event to notify the page component
-        window.dispatchEvent(new CustomEvent("tabChange", { detail: { tab } }));
-      }
-    } else {
-      router.push(href);
-    }
-  };
-
-  const handleUserSwitch = (userId: string) => {
-    selectUser(userId);
-    router.push(`/admin/manage?uid=${userId}`);
-  };
-
-  const handleLogout = () => {
-    logout();
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("adminAuthenticated");
-    }
+  const handleLogout = async () => {
+    await logout();
     router.push("/admin");
   };
 
@@ -98,11 +61,11 @@ export default function AdminNavbar() {
             </h1>
           </div>
           <div className="flex items-center space-x-4">
-            <div className="flex space-x-4">
+            <div className="hidden lg:flex space-x-1">
               {navigation.map((item) => (
                 <button
                   key={item.name}
-                  onClick={() => handleNavigation(item.href)}
+                  onClick={() => router.push(item.href)}
                   className={`px-3 py-2 text-sm rounded-md transition-colors ${
                     item.current
                       ? "bg-indigo-100 text-indigo-700"
@@ -114,23 +77,18 @@ export default function AdminNavbar() {
               ))}
             </div>
             <div className="flex items-center space-x-3">
-              {isAdmin() && users.length > 0 && (
-                <div className="relative">
-                  <select
-                    value={selectedUserId || users[0]?.id || ""}
-                    onChange={(e) => handleUserSwitch(e.target.value)}
-                    className="px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    {users.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              {user?.picture ? (
+                <Image
+                  src={user.picture}
+                  alt={user.name}
+                  referrerPolicy="no-referrer"
+                  width={32}
+                  height={32}
+                  className="w-8 h-8 rounded-full"
+                />
+              ) : null}
               {user && (
-                <span className="text-sm text-gray-600">
+                <span className="hidden sm:inline text-sm text-gray-600">
                   Welcome, {user.name}
                 </span>
               )}
@@ -142,6 +100,21 @@ export default function AdminNavbar() {
               </button>
             </div>
           </div>
+        </div>
+        <div className="lg:hidden flex overflow-x-auto pb-2 space-x-1">
+          {navigation.map((item) => (
+            <button
+              key={`m-${item.name}`}
+              onClick={() => router.push(item.href)}
+              className={`px-3 py-1.5 text-xs whitespace-nowrap rounded-md transition-colors ${
+                item.current
+                  ? "bg-indigo-100 text-indigo-700"
+                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+              }`}
+            >
+              {item.name}
+            </button>
+          ))}
         </div>
       </div>
     </nav>

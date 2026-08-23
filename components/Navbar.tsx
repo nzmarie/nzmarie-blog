@@ -5,26 +5,15 @@ import { Menu, X, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useLanguageStore } from "@/lib/stores/languageStore";
 import { getLocalizedPath } from "@/lib/utils";
-import { useTranslation } from "@/lib/i18n";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const { language, setLanguage } = useLanguageStore();
-  const { t } = useTranslation();
   const router = useRouter();
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 10);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   const normalizedPath = pathname.startsWith("/cn")
     ? pathname.replace(/^\/cn/, "") || "/"

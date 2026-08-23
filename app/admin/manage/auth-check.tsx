@@ -9,50 +9,48 @@ interface AuthCheckProps {
 }
 
 export default function AuthCheck({ children }: AuthCheckProps) {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [status, setStatus] = useState<"checking" | "ok" | "denied">("checking");
   const router = useRouter();
-  const { user } = useAuthStore();
+  const { setUser, setReady } = useAuthStore();
 
   useEffect(() => {
-    const checkAuth = () => {
-      if (user) {
-        setIsAuthenticated(true);
-      } else {
-        const authStatus = localStorage.getItem("adminAuthenticated");
-        const authStorage = localStorage.getItem("auth-storage");
-        
-        if (authStatus === "true" || (authStorage && JSON.parse(authStorage).state?.user)) {
-          setIsAuthenticated(true);
+    const check = async () => {
+      try {
+        const response = await fetch("/api/auth/session");
+        const data = await response.json();
+        if (data.user) {
+          setUser(data.user);
+          setReady(true);
+          setStatus("ok");
         } else {
-          setIsAuthenticated(false);
-          router.push("/admin");
+          setUser(null);
+          setReady(true);
+          setStatus("denied");
         }
+      } catch {
+        setStatus("denied");
       }
     };
 
-    checkAuth();
-  }, [router, user]);
+    check();
+  }, [setUser, setReady]);
 
-  if (isAuthenticated === null) {
+  if (status === "checking") {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
           <div className="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-indigo-600"></div>
-          <p className="mt-2 text-sm text-gray-600">
-            Checking authentication...
-          </p>
+          <p className="mt-2 text-sm text-gray-600">Checking authentication...</p>
         </div>
       </div>
     );
   }
 
-  if (!isAuthenticated) {
+  if (status === "denied") {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">
-            Access Denied
-          </h2>
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">Access Denied</h2>
           <p className="text-gray-600 mb-4">
             You need to be logged in to access this page.
           </p>
